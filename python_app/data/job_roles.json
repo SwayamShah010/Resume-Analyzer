@@ -1,0 +1,82 @@
+[
+  {
+    "id": "data-scientist",
+    "title": "Data Scientist",
+    "description": "We are seeking a Data Scientist to join our analytics team. You will build machine learning models, analyze large datasets, and deliver actionable insights.\n\nResponsibilities:\n- Develop and deploy machine learning models using Python, TensorFlow, and PyTorch\n- Perform data analysis and statistical modeling with Pandas, NumPy, and Scikit-learn\n- Create data visualizations using Matplotlib, Seaborn, and Tableau\n- Build data pipelines with SQL and Spark\n- Work with AWS for model deployment and scaling\n- Apply NLP and deep learning techniques to unstructured data\n- Communicate findings to stakeholders\n\nRequirements:\n- Strong proficiency in Python and SQL\n- Experience with machine learning frameworks (TensorFlow, PyTorch, Keras)\n- Knowledge of statistics and data analysis\n- Experience with AWS or GCP\n- Familiarity with Git and version control\n- Excellent problem-solving and communication skills\n- Bachelor's degree in Computer Science, Statistics, or related field"
+  },
+  {
+    "id": "frontend-developer",
+    "title": "Frontend Developer",
+    "description": "We are looking for a Frontend Developer to build responsive, accessible web applications. You will work with modern JavaScript frameworks and collaborate with designers.\n\nResponsibilities:\n- Develop user interfaces using React, TypeScript, and Next.js\n- Build responsive layouts with HTML, CSS, and Tailwind\n- Manage application state with Redux\n- Integrate REST APIs and GraphQL endpoints\n- Write clean, testable code with a focus on performance\n- Collaborate with designers using Figma\n- Use Git and GitHub for version control\n\nRequirements:\n- 3+ years of experience with JavaScript and TypeScript\n- Proficiency in React and modern frontend tooling (Webpack, Vite)\n- Strong understanding of HTML, CSS, and responsive design\n- Experience with REST API integration\n- Familiarity with CI/CD pipelines\n- Excellent teamwork and communication skills"
+  },
+  {
+    "id": "devops-engineer",
+    "title": "DevOps Engineer",
+    "description": "We are hiring a DevOps Engineer to automate deployments, manage infrastructure, and improve reliability across our platform.\n\nResponsibilities:\n- Manage CI/CD pipelines using Jenkins, GitHub Actions, and GitLab CI\n- Infrastructure as code with Terraform and CloudFormation\n- Container orchestration with Docker and Kubernetes\n- Monitor systems using Prometheus and Grafana\n- Manage AWS infrastructure (EC2, S3, Lambda)\n- Automate configuration with Ansible\n- Support microservices architecture and REST APIs\n\nRequirements:\n- Experience with Docker, Kubernetes, and Terraform\n- Proficiency in Linux, Shell, and Python\n- Strong AWS or Azure experience\n- Experience with CI/CD tools\n- Knowledge of monitoring and logging\n- Bachelor's degree or equivalent experience"
+  },
+  {
+    "id": "fullstack-developer",
+    "title": "Full Stack Developer",
+    "description": "We are seeking a Full Stack Developer to build end-to-end features across our web platform. You will work on both frontend and backend systems.\n\nResponsibilities:\n- Build frontend features with React, TypeScript, and Tailwind\n- Develop backend services with Node.js, Express, and Python\n- Design and query databases (PostgreSQL, MongoDB, Redis)\n- Deploy applications on AWS with Docker\n- Implement REST APIs and GraphQL\n- Use Git for version control and CI/CD for deployments\n- Collaborate with cross-functional teams\n\nRequirements:\n- Proficiency in JavaScript, TypeScript, and Python\n- Experience with React and Node.js\n- Database knowledge (SQL and NoSQL)\n- Cloud experience (AWS, Docker)\n- Familiarity with Git and Agile workflows\n- Strong problem-solving and communication skills"
+  },
+  {
+    "id": "ml-engineer",
+    "title": "ML Engineer",
+    "description": "We are looking for a Machine Learning Engineer to productionize ML models and build scalable AI systems.\n\nResponsibilities:\n- Deploy machine learning models using TensorFlow, PyTorch, and Hugging Face\n- Build data pipelines with Spark, Airflow, and Kafka\n- Manage ML infrastructure on AWS and GCP\n- Containerize models with Docker and Kubernetes\n- Implement MLOps practices and CI/CD for ML\n- Optimize model performance and latency\n- Work with LLMs and generative AI\n\nRequirements:\n- Strong Python and ML framework experience\n- Experience with cloud platforms (AWS, GCP)\n- Knowledge of Docker, Kubernetes, and CI/CD\n- Understanding of data engineering and ETL\n- Experience with MLOps tools\n- Excellent problem-solving skills"
+  },
+  {
+    "id": "backend-developer",
+    "title": "Backend Developer",
+    "description": "We are seeking a Backend Developer to design and build scalable server-side applications and APIs.\n\nResponsibilities:\n- Design and develop REST APIs and microservices using Node.js, Express, and Python\n- Build robust backend systems with Java, Spring, and Go\n- Design and optimize databases (PostgreSQL, MongoDB, Redis)\n- Implement authentication, authorization, and security best practices\n- Use Docker and Kubernetes for containerization and orchestration\n- Integrate message queues with Kafka and RabbitMQ\n- Write clean, maintainable, well-tested code\n\nRequirements:\n- Strong proficiency in at least one backend language (Python, Java, Go, Node.js)\n- Experience with REST API and GraphQL design\n- Database design and optimization skills (SQL and NoSQL)\n- Familiarity with Docker, Kubernetes, and cloud platforms (AWS, Azure)\n- Understanding of microservices architecture\n- Knowledge of Git and CI/CD pipelines"
+  },
+  {
+    "id": "mobile-developer",
+    "title": "Mobile Developer",
+    "description": "We are looking for a Mobile Developer to build native and cross-platform mobile applications for iOS and Android.\n\nResponsibilities:\n- Develop mobile applications using Swift for iOS and Kotlin for Android\n- Build cross-platform apps with React and TypeScript\n- Integrate REST APIs and third-party services\n- Implement responsive, accessible UI following platform design guidelines\n- Optimize app performance, memory usage, and battery life\n- Use Git for version control and CI/CD for automated builds\n- Collaborate with designers and backend engineers\n\nRequirements:\n- 2+ years of mobile development experience (iOS or Android)\n- Proficiency in Swift, Kotlin, or JavaScript with React Native\n- Understanding of mobile UI/UX and platform-specific design patterns\n- Experience with REST API integration and async programming\n- Familiarity with Git, CI/CD, and app store deployment\n- Strong problem-solving and communication skills"
+  },
+  {
+    "id": "cloud-architect",
+    "title": "Cloud Architect",
+    "description": "We are hiring a Cloud Architect to design and implement scalable, secure cloud infrastructure across AWS, Azure, and GCP.\n\nResponsibilities:\n- Design cloud architecture and migration strategies for AWS, Azure, and GCP\n- Implement infrastructure as code with Terraform and CloudFormation\n- Define security, compliance, and governance frameworks\n- Optimize cloud costs and performance\n- Architect highly available, fault-tolerant systems with Docker and Kubernetes\n- Establish CI/CD pipelines and DevOps best practices\n- Mentor engineering teams on cloud-native patterns\n\nRequirements:\n- 5+ years of cloud architecture experience (AWS, Azure, or GCP)\n- Expertise in Terraform, Kubernetes, and Docker\n- Deep knowledge of networking, security, and compliance\n- Experience with multi-cloud and hybrid strategies\n- Strong understanding of microservices and serverless architecture\n- Excellent leadership and communication skills"
+  },
+  {
+    "id": "cybersecurity-analyst",
+    "title": "Cybersecurity Analyst",
+    "description": "We are seeking a Cybersecurity Analyst to protect our systems and data from threats, monitor security incidents, and respond to vulnerabilities.\n\nResponsibilities:\n- Monitor security events and respond to incidents using SIEM tools\n- Perform vulnerability assessments and penetration testing\n- Implement security controls and harden Linux and cloud infrastructure\n- Manage firewalls, IDS/IPS, and endpoint protection\n- Conduct security audits and compliance assessments\n- Automate security tasks with Python and Shell scripting\n- Document incidents and improve security posture\n\nRequirements:\n- Experience with SIEM, EDR, and network security tools\n- Knowledge of Linux, networking, and cloud security (AWS, Azure)\n- Proficiency in Python and Shell scripting\n- Understanding of OWASP, NIST, and compliance frameworks\n- Familiarity with Docker, Kubernetes security, and CI/CD\n- Strong analytical and problem-solving skills"
+  },
+  {
+    "id": "data-engineer",
+    "title": "Data Engineer",
+    "description": "We are looking for a Data Engineer to build and maintain scalable data pipelines, warehouses, and analytics infrastructure.\n\nResponsibilities:\n- Design and build ETL pipelines with Airflow, Spark, and Kafka\n- Develop data warehousing solutions with Snowflake and Databricks\n- Work with PostgreSQL, MongoDB, and Redis for data storage\n- Implement data quality, governance, and lineage tracking\n- Use Python and SQL for data transformation and dbt for modeling\n- Deploy data infrastructure on AWS and GCP with Docker and Kubernetes\n- Collaborate with analysts and scientists on data needs\n\nRequirements:\n- Strong proficiency in Python and SQL\n- Experience with ETL tools (Airflow, Spark, Kafka)\n- Knowledge of data warehouses (Snowflake, Databricks, Redshift)\n- Familiarity with cloud platforms (AWS, GCP)\n- Understanding of data modeling and dbt\n- Excellent problem-solving and communication skills"
+  },
+  {
+    "id": "product-manager",
+    "title": "Product Manager",
+    "description": "We are seeking a Product Manager to lead product strategy, define roadmaps, and drive cross-functional execution from concept to launch.\n\nResponsibilities:\n- Define product vision, strategy, and roadmap based on user research and data analysis\n- Gather and prioritize requirements from stakeholders and customers\n- Write clear product specs and user stories for engineering teams\n- Analyze product metrics using SQL, Tableau, and Excel to drive decisions\n- Coordinate launches with design, engineering, and marketing using Jira and Confluence\n- Conduct competitive analysis and market research\n- Communicate product updates to leadership and stakeholders\n\nRequirements:\n- 3+ years of product management experience\n- Strong analytical skills with SQL and data visualization (Tableau, Power BI)\n- Experience with Agile, Jira, and project management tools\n- Excellent communication, leadership, and stakeholder management skills\n- Ability to translate business needs into technical requirements\n- Bachelor's degree or equivalent experience"
+  },
+  {
+    "id": "qa-engineer",
+    "title": "QA Engineer",
+    "description": "We are hiring a QA Engineer to ensure the quality and reliability of our web and mobile applications through automated and manual testing.\n\nResponsibilities:\n- Design and execute test plans, test cases, and test scripts\n- Develop automated tests using Python, Selenium, and Cypress\n- Perform API testing with Postman and integration testing\n- Identify, document, and track bugs using Jira\n- Work with CI/CD pipelines (Jenkins, GitHub Actions) to integrate automated tests\n- Test web applications built with React and TypeScript\n- Collaborate with developers to reproduce and resolve issues\n\nRequirements:\n- Experience with automated testing tools (Selenium, Cypress, Playwright)\n- Proficiency in Python and JavaScript\n- Knowledge of API testing with Postman\n- Familiarity with CI/CD tools (Jenkins, GitHub Actions)\n- Understanding of Agile methodologies and Jira\n- Strong attention to detail and problem-solving skills"
+  },
+  {
+    "id": "blockchain-developer",
+    "title": "Blockchain Developer",
+    "description": "We are looking for a Blockchain Developer to build decentralized applications and smart contracts on Ethereum and other blockchain platforms.\n\nResponsibilities:\n- Develop and audit smart contracts using Solidity and Rust\n- Build decentralized applications with JavaScript, TypeScript, and React\n- Integrate Web3 libraries and blockchain APIs\n- Work with Ethereum, Polygon, and Layer 2 solutions\n- Implement NFT and DeFi protocols\n- Use Git for version control and CI/CD for contract deployment\n- Optimize gas costs and ensure contract security\n\nRequirements:\n- Experience with Solidity, Rust, and smart contract development\n- Proficiency in JavaScript, TypeScript, and React\n- Knowledge of Ethereum, EVM, and Web3 libraries\n- Understanding of DeFi, NFTs, and token standards (ERC-20, ERC-721)\n- Familiarity with security auditing and testing tools\n- Strong problem-solving skills"
+  },
+  {
+    "id": "solutions-architect",
+    "title": "Solutions Architect",
+    "description": "We are seeking a Solutions Architect to design end-to-end technical solutions for enterprise clients, bridging business requirements with technical implementation.\n\nResponsibilities:\n- Design scalable, secure technical architectures for enterprise clients\n- Map business requirements to technical solutions across AWS, Azure, and GCP\n- Present architecture proposals and technical recommendations to stakeholders\n- Implement proof-of-concept prototypes with Python, Java, and Node.js\n- Define integration patterns using REST APIs, GraphQL, and microservices\n- Ensure solutions meet security, compliance, and scalability requirements\n- Guide development teams through implementation\n\nRequirements:\n- 5+ years of software architecture and design experience\n- Expertise in cloud platforms (AWS, Azure, GCP) and Docker, Kubernetes\n- Strong programming background (Python, Java, JavaScript)\n- Experience with microservices, REST APIs, and databases (PostgreSQL, MongoDB)\n- Excellent presentation, communication, and stakeholder management skills\n- Bachelor's degree in Computer Science or related field"
+  },
+  {
+    "id": "technical-writer",
+    "title": "Technical Writer",
+    "description": "We are looking for a Technical Writer to create clear, comprehensive documentation for our APIs, SDKs, and internal tools.\n\nResponsibilities:\n- Write and maintain API documentation, user guides, and tutorials\n- Create developer documentation for REST APIs and GraphQL endpoints\n- Document software architecture and internal tools using Markdown\n- Collaborate with engineers to understand complex technical concepts\n- Manage documentation using Git, GitHub, and Confluence\n- Create diagrams, code samples, and integration guides\n- Improve documentation discoverability and developer experience\n\nRequirements:\n- 2+ years of technical writing experience\n- Proficiency with Markdown, Git, and documentation tools (Confluence)\n- Understanding of REST APIs, GraphQL, and web technologies (HTML, CSS, JavaScript)\n- Ability to read and understand code (Python, JavaScript)\n- Familiarity with developer tools (GitHub, Postman, Docker)\n- Excellent writing, editing, and communication skills"
+  },
+  {
+    "id": "site-reliability-engineer",
+    "title": "Site Reliability Engineer",
+    "description": "We are hiring a Site Reliability Engineer to ensure the reliability, availability, and performance of our production systems.\n\nResponsibilities:\n- Design and implement monitoring and alerting with Prometheus and Grafana\n- Manage incident response and post-mortems\n- Automate infrastructure provisioning with Terraform and Ansible\n- Build self-healing systems using Kubernetes and Docker\n- Optimize application performance and latency\n- Write runbooks and improve operational documentation\n- Collaborate with development teams on SLOs and error budgets\n\nRequirements:\n- Experience with Prometheus, Grafana, and incident management\n- Proficiency in Python, Shell scripting, and Go\n- Strong knowledge of Linux, Kubernetes, and Docker\n- Experience with AWS or GCP infrastructure\n- Understanding of CI/CD pipelines (Jenkins, GitHub Actions)\n- Excellent problem-solving and troubleshooting skills"
+  }
+]

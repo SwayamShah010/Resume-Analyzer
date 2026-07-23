@@ -1,0 +1,1208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ResumeLens — AI Resume Analyzer</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Sora:wght@600;700;800&display=swap" rel="stylesheet" />
+
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        fontFamily: {
+          sans: ['Inter', 'system-ui', 'sans-serif'],
+          display: ['Sora', 'system-ui', 'sans-serif'],
+        },
+      },
+    },
+  };
+</script>
+
+<style>
+  html { font-family: 'Inter', system-ui, sans-serif; scroll-behavior: smooth; }
+  body { background-color: #f8fafc; margin: 0; }
+  .font-display { font-family: 'Sora', system-ui, sans-serif; }
+  .border-3 { border-width: 3px; }
+
+  @keyframes fadeInUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+  .animate-fade-in-up { animation: fadeInUp 0.5s cubic-bezier(0.4,0,0.2,1) both; }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  .animate-fade-in { animation: fadeIn 0.4s ease both; }
+
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+  #app { min-height: 100vh; }
+  .loader-overlay { position: fixed; inset: 0; background: rgba(248,250,252,0.9); display: flex; align-items: center; justify-content: center; z-index: 9999; }
+</style>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+
+<script>
+  if (window.pdfjsLib) {
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  }
+</script>
+</head>
+
+<body>
+<div id="app"></div>
+
+<script type="text/babel" data-presets="react">
+/* ===================================================================
+ *  ResumeLens — AI Resume Analyzer  (standalone single-file build)
+ *  All processing runs client-side. No data leaves the browser.
+ * =================================================================== */
+
+const { useState, useRef, useCallback, useEffect } = React;
+
+/* ---- Icon helper (inline SVG via lucide data) ---- */
+const I = {
+  FileSearch: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>',
+  Brain: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/><path d="M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4"/></svg>',
+  ShieldCheck: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>',
+  BarChart3: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>',
+  UploadCloud: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M12 12v9"/><path d="m16 16-4-4-4 4"/></svg>',
+  FileText: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M16 13H8"/><path d="M16 17H8"/><path d="M10 9H8"/></svg>',
+  FileUp: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M12 12v6"/><path d="m15 15-3-3-3 3"/></svg>',
+  X: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>',
+  CheckCircle2: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>',
+  AlertCircle: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>',
+  Sparkles: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/></svg>',
+  Briefcase: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect width="20" height="14" x="2" y="6" rx="2"/></svg>',
+  Clipboard: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M4 6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2"/></svg>',
+  Download: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>',
+  RotateCcw: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>',
+  Check: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
+  Tag: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H2a1 1 0 0 0-1 1v9.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/></svg>',
+  ShieldCheckSm: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg>',
+  AlertTriangle: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>',
+  Lightbulb: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>',
+  TrendingUp: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>',
+  Info: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>',
+  KeyRound: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/></svg>',
+};
+
+function Icon({ name, size = 16, className = '' }) {
+  const svg = I[name] || '';
+  return <span className={className} style={{ display: 'inline-flex', width: size, height: size }} dangerouslySetInnerHTML={{ __html: svg }} />;
+}
+
+/* ========================= DATA ========================= */
+
+const STOPWORDS = new Set(['a','an','the','and','or','but','if','then','else','when','at','by','for','with','about','against','between','into','through','during','before','after','above','below','to','from','up','down','in','out','on','off','over','under','again','further','once','here','there','all','any','both','each','few','more','most','other','some','such','no','nor','not','only','own','same','so','than','too','very','can','will','just','should','now','is','am','are','was','were','be','been','being','have','has','had','having','do','does','did','doing','would','could','ought','shall','may','might','must','need','i','me','my','we','our','you','your','he','him','his','she','her','it','its','they','them','their','this','that','these','those','what','which','who','whom','whose','how','why','where','as','of','also','etc','via','per','using','use','used','work','working','worked','team','teams','role','position','candidate','candidates','experience','experiences','responsibilities','responsibility','requirements','requirement','strong','excellent','good','ability','skills','skill','knowledge','year','years','plus','degree','field','related','preferred','required','must','including','include','includes','join','seeking','looking','help','helping','across','within','without']);
+
+const SKILLS = [
+  {name:'Python',category:'Programming',aliases:['py']},{name:'Java',category:'Programming'},
+  {name:'JavaScript',category:'Programming',aliases:['js','ecmascript']},{name:'TypeScript',category:'Programming',aliases:['ts']},
+  {name:'C++',category:'Programming',aliases:['cpp','c plus plus']},{name:'C',category:'Programming'},
+  {name:'C#',category:'Programming',aliases:['csharp','c sharp']},{name:'Go',category:'Programming',aliases:['golang']},
+  {name:'Rust',category:'Programming'},{name:'Ruby',category:'Programming'},{name:'Kotlin',category:'Programming'},
+  {name:'Swift',category:'Programming'},{name:'Scala',category:'Programming'},{name:'R',category:'Programming'},
+  {name:'MATLAB',category:'Programming'},{name:'PHP',category:'Programming'},
+  {name:'SQL',category:'Programming',aliases:['structured query language']},{name:'Shell',category:'Programming',aliases:['bash','shell scripting','sh']},{name:'Perl',category:'Programming'},
+  {name:'TensorFlow',category:'AI/ML'},{name:'PyTorch',category:'AI/ML'},{name:'Keras',category:'AI/ML'},
+  {name:'Scikit-learn',category:'AI/ML',aliases:['scikit learn','sklearn']},{name:'Pandas',category:'AI/ML'},
+  {name:'NumPy',category:'AI/ML',aliases:['numpy']},{name:'Matplotlib',category:'AI/ML'},{name:'Seaborn',category:'AI/ML'},
+  {name:'NLTK',category:'AI/ML'},{name:'spaCy',category:'AI/ML',aliases:['spacy']},{name:'Hugging Face',category:'AI/ML',aliases:['huggingface','transformers']},
+  {name:'OpenCV',category:'AI/ML'},{name:'XGBoost',category:'AI/ML'},{name:'LightGBM',category:'AI/ML'},
+  {name:'Machine Learning',category:'AI/ML',aliases:['ml']},{name:'Deep Learning',category:'AI/ML'},
+  {name:'NLP',category:'AI/ML',aliases:['natural language processing']},{name:'Computer Vision',category:'AI/ML'},
+  {name:'Reinforcement Learning',category:'AI/ML'},{name:'LLM',category:'AI/ML',aliases:['large language models','gpt']},
+  {name:'LangChain',category:'AI/ML'},{name:'Generative AI',category:'AI/ML',aliases:['genai','gen ai']},
+  {name:'Data Analysis',category:'Data',aliases:['data analytics']},{name:'Data Visualization',category:'Data'},
+  {name:'Data Engineering',category:'Data'},{name:'ETL',category:'Data'},{name:'Data Mining',category:'Data'},
+  {name:'Statistics',category:'Data',aliases:['statistical analysis']},{name:'Tableau',category:'Data'},
+  {name:'Power BI',category:'Data',aliases:['powerbi']},{name:'Excel',category:'Data'},{name:'Looker',category:'Data'},
+  {name:'Airflow',category:'Data',aliases:['apache airflow']},{name:'Spark',category:'Data',aliases:['apache spark']},
+  {name:'Hadoop',category:'Data',aliases:['apache hadoop']},{name:'Kafka',category:'Data',aliases:['apache kafka']},
+  {name:'dbt',category:'Data',aliases:['data build tool']},{name:'Snowflake',category:'Data'},{name:'Databricks',category:'Data'},
+  {name:'AWS',category:'Cloud',aliases:['amazon web services']},{name:'Azure',category:'Cloud',aliases:['microsoft azure']},
+  {name:'GCP',category:'Cloud',aliases:['google cloud','google cloud platform']},{name:'Docker',category:'Cloud'},
+  {name:'Kubernetes',category:'Cloud',aliases:['k8s']},{name:'Terraform',category:'Cloud'},
+  {name:'Lambda',category:'Cloud',aliases:['aws lambda']},{name:'EC2',category:'Cloud'},{name:'S3',category:'Cloud'},
+  {name:'CloudFormation',category:'Cloud'},{name:'Serverless',category:'Cloud'},
+  {name:'CI/CD',category:'DevOps',aliases:['cicd','continuous integration']},{name:'Jenkins',category:'DevOps'},
+  {name:'GitHub Actions',category:'DevOps',aliases:['github actions']},{name:'GitLab CI',category:'DevOps'},
+  {name:'Ansible',category:'DevOps'},{name:'Prometheus',category:'DevOps'},{name:'Grafana',category:'DevOps'},
+  {name:'Nginx',category:'DevOps'},{name:'Linux',category:'DevOps'},{name:'Microservices',category:'DevOps'},
+  {name:'REST API',category:'DevOps',aliases:['restful','rest apis']},{name:'GraphQL',category:'DevOps'},
+  {name:'React',category:'Web',aliases:['reactjs','react.js']},{name:'Node.js',category:'Web',aliases:['node','nodejs']},
+  {name:'Express',category:'Web',aliases:['expressjs']},{name:'Next.js',category:'Web',aliases:['nextjs']},
+  {name:'Vue',category:'Web',aliases:['vuejs','vue.js']},{name:'Angular',category:'Web'},{name:'Django',category:'Web'},
+  {name:'Flask',category:'Web'},{name:'FastAPI',category:'Web',aliases:['fast api']},{name:'Spring',category:'Web',aliases:['spring boot']},
+  {name:'HTML',category:'Web',aliases:['html5']},{name:'CSS',category:'Web',aliases:['css3']},{name:'Tailwind',category:'Web',aliases:['tailwindcss']},
+  {name:'Redux',category:'Web'},{name:'Webpack',category:'Web'},{name:'Vite',category:'Web'},
+  {name:'PostgreSQL',category:'Database',aliases:['postgres']},{name:'MySQL',category:'Database'},
+  {name:'MongoDB',category:'Database',aliases:['mongo']},{name:'Redis',category:'Database'},
+  {name:'Elasticsearch',category:'Database',aliases:['elastic']},{name:'Cassandra',category:'Database'},
+  {name:'DynamoDB',category:'Database'},{name:'Oracle',category:'Database'},{name:'SQLite',category:'Database'},
+  {name:'Git',category:'Tools',aliases:['version control']},{name:'GitHub',category:'Tools'},{name:'GitLab',category:'Tools'},
+  {name:'Jira',category:'Tools'},{name:'Confluence',category:'Tools'},{name:'Figma',category:'Tools'},
+  {name:'Docker Compose',category:'Tools',aliases:['docker-compose']},{name:'Postman',category:'Tools'},
+  {name:'Leadership',category:'Soft'},{name:'Communication',category:'Soft'},{name:'Teamwork',category:'Soft',aliases:['collaboration','team player']},
+  {name:'Problem Solving',category:'Soft',aliases:['problem-solving']},{name:'Project Management',category:'Soft'},
+  {name:'Agile',category:'Soft',aliases:['scrum']},{name:'Mentoring',category:'Soft',aliases:['mentorship']},
+];
+
+const CATEGORY_ORDER = ['Programming','AI/ML','Data','Web','Database','Cloud','DevOps','Tools','Soft','Other'];
+const CATEGORY_COLORS = {Programming:'#3b82f6','AI/ML':'#10b981',Data:'#f59e0b',Web:'#ec4899',Database:'#8b5cf6',Cloud:'#06b6d4',DevOps:'#ef4444',Tools:'#14b8a6',Soft:'#f97316',Other:'#64748b'};
+
+const SKILL_MAP = new Map();
+SKILLS.forEach(s => { SKILL_MAP.set(s.name.toLowerCase(), s); (s.aliases||[]).forEach(a => SKILL_MAP.set(a.toLowerCase(), s)); });
+
+const JOB_ROLES = [
+  {id:'data-scientist',title:'Data Scientist',description:`We are seeking a Data Scientist to join our analytics team. You will build machine learning models, analyze large datasets, and deliver actionable insights.
+
+Responsibilities:
+- Develop and deploy machine learning models using Python, TensorFlow, and PyTorch
+- Perform data analysis and statistical modeling with Pandas, NumPy, and Scikit-learn
+- Create data visualizations using Matplotlib, Seaborn, and Tableau
+- Build data pipelines with SQL and Spark
+- Work with AWS for model deployment and scaling
+- Apply NLP and deep learning techniques to unstructured data
+- Communicate findings to stakeholders
+
+Requirements:
+- Strong proficiency in Python and SQL
+- Experience with machine learning frameworks (TensorFlow, PyTorch, Keras)
+- Knowledge of statistics and data analysis
+- Experience with AWS or GCP
+- Familiarity with Git and version control
+- Excellent problem-solving and communication skills
+- Bachelor's degree in Computer Science, Statistics, or related field`},
+  {id:'frontend-developer',title:'Frontend Developer',description:`We are looking for a Frontend Developer to build responsive, accessible web applications. You will work with modern JavaScript frameworks and collaborate with designers.
+
+Responsibilities:
+- Develop user interfaces using React, TypeScript, and Next.js
+- Build responsive layouts with HTML, CSS, and Tailwind
+- Manage application state with Redux
+- Integrate REST APIs and GraphQL endpoints
+- Write clean, testable code with a focus on performance
+- Collaborate with designers using Figma
+- Use Git and GitHub for version control
+
+Requirements:
+- 3+ years of experience with JavaScript and TypeScript
+- Proficiency in React and modern frontend tooling (Webpack, Vite)
+- Strong understanding of HTML, CSS, and responsive design
+- Experience with REST API integration
+- Familiarity with CI/CD pipelines
+- Excellent teamwork and communication skills`},
+  {id:'devops-engineer',title:'DevOps Engineer',description:`We are hiring a DevOps Engineer to automate deployments, manage infrastructure, and improve reliability across our platform.
+
+Responsibilities:
+- Manage CI/CD pipelines using Jenkins, GitHub Actions, and GitLab CI
+- Infrastructure as code with Terraform and CloudFormation
+- Container orchestration with Docker and Kubernetes
+- Monitor systems using Prometheus and Grafana
+- Manage AWS infrastructure (EC2, S3, Lambda)
+- Automate configuration with Ansible
+- Support microservices architecture and REST APIs
+
+Requirements:
+- Experience with Docker, Kubernetes, and Terraform
+- Proficiency in Linux, Shell, and Python
+- Strong AWS or Azure experience
+- Experience with CI/CD tools
+- Knowledge of monitoring and logging
+- Bachelor's degree or equivalent experience`},
+  {id:'fullstack-developer',title:'Full Stack Developer',description:`We are seeking a Full Stack Developer to build end-to-end features across our web platform. You will work on both frontend and backend systems.
+
+Responsibilities:
+- Build frontend features with React, TypeScript, and Tailwind
+- Develop backend services with Node.js, Express, and Python
+- Design and query databases (PostgreSQL, MongoDB, Redis)
+- Deploy applications on AWS with Docker
+- Implement REST APIs and GraphQL
+- Use Git for version control and CI/CD for deployments
+- Collaborate with cross-functional teams
+
+Requirements:
+- Proficiency in JavaScript, TypeScript, and Python
+- Experience with React and Node.js
+- Database knowledge (SQL and NoSQL)
+- Cloud experience (AWS, Docker)
+- Familiarity with Git and Agile workflows
+- Strong problem-solving and communication skills`},
+  {id:'ml-engineer',title:'ML Engineer',description:`We are looking for a Machine Learning Engineer to productionize ML models and build scalable AI systems.
+
+Responsibilities:
+- Deploy machine learning models using TensorFlow, PyTorch, and Hugging Face
+- Build data pipelines with Spark, Airflow, and Kafka
+- Manage ML infrastructure on AWS and GCP
+- Containerize models with Docker and Kubernetes
+- Implement MLOps practices and CI/CD for ML
+- Optimize model performance and latency
+- Work with LLMs and generative AI
+
+Requirements:
+- Strong Python and ML framework experience
+- Experience with cloud platforms (AWS, GCP)
+- Knowledge of Docker, Kubernetes, and CI/CD
+- Understanding of data engineering and ETL
+- Experience with MLOps tools
+- Excellent problem-solving skills`},
+  {id:'backend-developer',title:'Backend Developer',description:`We are seeking a Backend Developer to design and build scalable server-side applications and APIs.
+
+Responsibilities:
+- Design and develop REST APIs and microservices using Node.js, Express, and Python
+- Build robust backend systems with Java, Spring, and Go
+- Design and optimize databases (PostgreSQL, MongoDB, Redis)
+- Implement authentication, authorization, and security best practices
+- Use Docker and Kubernetes for containerization and orchestration
+- Integrate message queues with Kafka and RabbitMQ
+- Write clean, maintainable, well-tested code
+
+Requirements:
+- Strong proficiency in at least one backend language (Python, Java, Go, Node.js)
+- Experience with REST API and GraphQL design
+- Database design and optimization skills (SQL and NoSQL)
+- Familiarity with Docker, Kubernetes, and cloud platforms (AWS, Azure)
+- Understanding of microservices architecture
+- Knowledge of Git and CI/CD pipelines`},
+  {id:'mobile-developer',title:'Mobile Developer',description:`We are looking for a Mobile Developer to build native and cross-platform mobile applications for iOS and Android.
+
+Responsibilities:
+- Develop mobile applications using Swift for iOS and Kotlin for Android
+- Build cross-platform apps with React and TypeScript
+- Integrate REST APIs and third-party services
+- Implement responsive, accessible UI following platform design guidelines
+- Optimize app performance, memory usage, and battery life
+- Use Git for version control and CI/CD for automated builds
+- Collaborate with designers and backend engineers
+
+Requirements:
+- 2+ years of mobile development experience (iOS or Android)
+- Proficiency in Swift, Kotlin, or JavaScript with React Native
+- Understanding of mobile UI/UX and platform-specific design patterns
+- Experience with REST API integration and async programming
+- Familiarity with Git, CI/CD, and app store deployment
+- Strong problem-solving and communication skills`},
+  {id:'cloud-architect',title:'Cloud Architect',description:`We are hiring a Cloud Architect to design and implement scalable, secure cloud infrastructure across AWS, Azure, and GCP.
+
+Responsibilities:
+- Design cloud architecture and migration strategies for AWS, Azure, and GCP
+- Implement infrastructure as code with Terraform and CloudFormation
+- Define security, compliance, and governance frameworks
+- Optimize cloud costs and performance
+- Architect highly available, fault-tolerant systems with Docker and Kubernetes
+- Establish CI/CD pipelines and DevOps best practices
+- Mentor engineering teams on cloud-native patterns
+
+Requirements:
+- 5+ years of cloud architecture experience (AWS, Azure, or GCP)
+- Expertise in Terraform, Kubernetes, and Docker
+- Deep knowledge of networking, security, and compliance
+- Experience with multi-cloud and hybrid strategies
+- Strong understanding of microservices and serverless architecture
+- Excellent leadership and communication skills`},
+  {id:'cybersecurity-analyst',title:'Cybersecurity Analyst',description:`We are seeking a Cybersecurity Analyst to protect our systems and data from threats, monitor security incidents, and respond to vulnerabilities.
+
+Responsibilities:
+- Monitor security events and respond to incidents using SIEM tools
+- Perform vulnerability assessments and penetration testing
+- Implement security controls and harden Linux and cloud infrastructure
+- Manage firewalls, IDS/IPS, and endpoint protection
+- Conduct security audits and compliance assessments
+- Automate security tasks with Python and Shell scripting
+- Document incidents and improve security posture
+
+Requirements:
+- Experience with SIEM, EDR, and network security tools
+- Knowledge of Linux, networking, and cloud security (AWS, Azure)
+- Proficiency in Python and Shell scripting
+- Understanding of OWASP, NIST, and compliance frameworks
+- Familiarity with Docker, Kubernetes security, and CI/CD
+- Strong analytical and problem-solving skills`},
+  {id:'data-engineer',title:'Data Engineer',description:`We are looking for a Data Engineer to build and maintain scalable data pipelines, warehouses, and analytics infrastructure.
+
+Responsibilities:
+- Design and build ETL pipelines with Airflow, Spark, and Kafka
+- Develop data warehousing solutions with Snowflake and Databricks
+- Work with PostgreSQL, MongoDB, and Redis for data storage
+- Implement data quality, governance, and lineage tracking
+- Use Python and SQL for data transformation and dbt for modeling
+- Deploy data infrastructure on AWS and GCP with Docker and Kubernetes
+- Collaborate with analysts and scientists on data needs
+
+Requirements:
+- Strong proficiency in Python and SQL
+- Experience with ETL tools (Airflow, Spark, Kafka)
+- Knowledge of data warehouses (Snowflake, Databricks, Redshift)
+- Familiarity with cloud platforms (AWS, GCP)
+- Understanding of data modeling and dbt
+- Excellent problem-solving and communication skills`},
+  {id:'product-manager',title:'Product Manager',description:`We are seeking a Product Manager to lead product strategy, define roadmaps, and drive cross-functional execution from concept to launch.
+
+Responsibilities:
+- Define product vision, strategy, and roadmap based on user research and data analysis
+- Gather and prioritize requirements from stakeholders and customers
+- Write clear product specs and user stories for engineering teams
+- Analyze product metrics using SQL, Tableau, and Excel to drive decisions
+- Coordinate launches with design, engineering, and marketing using Jira and Confluence
+- Conduct competitive analysis and market research
+- Communicate product updates to leadership and stakeholders
+
+Requirements:
+- 3+ years of product management experience
+- Strong analytical skills with SQL and data visualization (Tableau, Power BI)
+- Experience with Agile, Jira, and project management tools
+- Excellent communication, leadership, and stakeholder management skills
+- Ability to translate business needs into technical requirements
+- Bachelor's degree or equivalent experience`},
+  {id:'qa-engineer',title:'QA Engineer',description:`We are hiring a QA Engineer to ensure the quality and reliability of our web and mobile applications through automated and manual testing.
+
+Responsibilities:
+- Design and execute test plans, test cases, and test scripts
+- Develop automated tests using Python, Selenium, and Cypress
+- Perform API testing with Postman and integration testing
+- Identify, document, and track bugs using Jira
+- Work with CI/CD pipelines (Jenkins, GitHub Actions) to integrate automated tests
+- Test web applications built with React and TypeScript
+- Collaborate with developers to reproduce and resolve issues
+
+Requirements:
+- Experience with automated testing tools (Selenium, Cypress, Playwright)
+- Proficiency in Python and JavaScript
+- Knowledge of API testing with Postman
+- Familiarity with CI/CD tools (Jenkins, GitHub Actions)
+- Understanding of Agile methodologies and Jira
+- Strong attention to detail and problem-solving skills`},
+  {id:'blockchain-developer',title:'Blockchain Developer',description:`We are looking for a Blockchain Developer to build decentralized applications and smart contracts on Ethereum and other blockchain platforms.
+
+Responsibilities:
+- Develop and audit smart contracts using Solidity and Rust
+- Build decentralized applications with JavaScript, TypeScript, and React
+- Integrate Web3 libraries and blockchain APIs
+- Work with Ethereum, Polygon, and Layer 2 solutions
+- Implement NFT and DeFi protocols
+- Use Git for version control and CI/CD for contract deployment
+- Optimize gas costs and ensure contract security
+
+Requirements:
+- Experience with Solidity, Rust, and smart contract development
+- Proficiency in JavaScript, TypeScript, and React
+- Knowledge of Ethereum, EVM, and Web3 libraries
+- Understanding of DeFi, NFTs, and token standards (ERC-20, ERC-721)
+- Familiarity with security auditing and testing tools
+- Strong problem-solving skills`},
+  {id:'solutions-architect',title:'Solutions Architect',description:`We are seeking a Solutions Architect to design end-to-end technical solutions for enterprise clients, bridging business requirements with technical implementation.
+
+Responsibilities:
+- Design scalable, secure technical architectures for enterprise clients
+- Map business requirements to technical solutions across AWS, Azure, and GCP
+- Present architecture proposals and technical recommendations to stakeholders
+- Implement proof-of-concept prototypes with Python, Java, and Node.js
+- Define integration patterns using REST APIs, GraphQL, and microservices
+- Ensure solutions meet security, compliance, and scalability requirements
+- Guide development teams through implementation
+
+Requirements:
+- 5+ years of software architecture and design experience
+- Expertise in cloud platforms (AWS, Azure, GCP) and Docker, Kubernetes
+- Strong programming background (Python, Java, JavaScript)
+- Experience with microservices, REST APIs, and databases (PostgreSQL, MongoDB)
+- Excellent presentation, communication, and stakeholder management skills
+- Bachelor's degree in Computer Science or related field`},
+  {id:'technical-writer',title:'Technical Writer',description:`We are looking for a Technical Writer to create clear, comprehensive documentation for our APIs, SDKs, and internal tools.
+
+Responsibilities:
+- Write and maintain API documentation, user guides, and tutorials
+- Create developer documentation for REST APIs and GraphQL endpoints
+- Document software architecture and internal tools using Markdown
+- Collaborate with engineers to understand complex technical concepts
+- Manage documentation using Git, GitHub, and Confluence
+- Create diagrams, code samples, and integration guides
+- Improve documentation discoverability and developer experience
+
+Requirements:
+- 2+ years of technical writing experience
+- Proficiency with Markdown, Git, and documentation tools (Confluence)
+- Understanding of REST APIs, GraphQL, and web technologies (HTML, CSS, JavaScript)
+- Ability to read and understand code (Python, JavaScript)
+- Familiarity with developer tools (GitHub, Postman, Docker)
+- Excellent writing, editing, and communication skills`},
+  {id:'site-reliability-engineer',title:'Site Reliability Engineer',description:`We are hiring a Site Reliability Engineer to ensure the reliability, availability, and performance of our production systems.
+
+Responsibilities:
+- Design and implement monitoring and alerting with Prometheus and Grafana
+- Manage incident response and post-mortems
+- Automate infrastructure provisioning with Terraform and Ansible
+- Build self-healing systems using Kubernetes and Docker
+- Optimize application performance and latency
+- Write runbooks and improve operational documentation
+- Collaborate with development teams on SLOs and error budgets
+
+Requirements:
+- Experience with Prometheus, Grafana, and incident management
+- Proficiency in Python, Shell scripting, and Go
+- Strong knowledge of Linux, Kubernetes, and Docker
+- Experience with AWS or GCP infrastructure
+- Understanding of CI/CD pipelines (Jenkins, GitHub Actions)
+- Excellent problem-solving and troubleshooting skills`},
+];
+const DEFAULT_JOB_ROLE_ID = 'data-scientist';
+
+const SAMPLE_RESUME_TEXT = `Jane Doe
+Email: jane.doe@email.com
+Phone: +1 (555) 123-4567
+LinkedIn: linkedin.com/in/janedoe
+
+Summary
+Data scientist with 4 years of experience building machine learning models and deploying them to production. Passionate about NLP and computer vision.
+
+Skills
+Python, TensorFlow, PyTorch, SQL, Pandas, NumPy, Scikit-learn, Git, AWS, Matplotlib, Seaborn, Docker, Spark
+
+Experience
+Senior Data Scientist at TechCorp (2021 - Present)
+- Developed machine learning models using Python and TensorFlow, improving prediction accuracy by 25%
+- Built data pipelines with SQL and Spark, processing 10M+ records daily
+- Led a team of 3 engineers and mentored 2 interns
+- Deployed models on AWS using Docker containers
+
+Data Scientist at DataFlow Inc (2019 - 2021)
+- Created NLP sentiment analysis models using Hugging Face transformers
+- Built computer vision pipeline with OpenCV for defect detection
+- Reduced inference latency by 40% through model optimization
+
+Education
+M.S. in Computer Science, Stanford University, 2019
+B.S. in Mathematics, UC Berkeley, 2017
+
+Projects
+- Resume analyzer using NLP and spaCy
+- Real-time recommendation engine with PyTorch
+
+Certifications
+AWS Certified Machine Learning Specialist
+TensorFlow Developer Certificate`;
+
+/* ========================= NLP ========================= */
+
+function tokenize(text) {
+  return text.toLowerCase().replace(/[^a-z0-9+#.\s-]/g,' ').split(/\s+/).map(t=>t.replace(/^[.-]+|[.-]+$/g,'')).filter(t=>t.length>1);
+}
+function removeStopwords(tokens) { return tokens.filter(t=>!STOPWORDS.has(t)); }
+
+function extractKeywords(text, limit) {
+  limit = limit || 25;
+  const tokens = text.toLowerCase().replace(/[^a-z0-9+#.\s-]/g,' ').split(/\s+/).filter(t=>t.length>1 && !STOPWORDS.has(t));
+  const freq = new Map();
+  tokens.forEach(t => freq.set(t, (freq.get(t)||0)+1));
+  return [...freq.entries()].sort((a,b)=>b[1]-a[1]).slice(0,limit).map(([w])=>w);
+}
+
+function extractSkillsFromText(text) {
+  const lower = ' ' + text.toLowerCase() + ' ';
+  const found = new Map();
+  SKILLS.forEach(skill => {
+    const candidates = [skill.name, ...(skill.aliases||[])];
+    for (const c of candidates) {
+      const escaped = c.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+      const re = new RegExp('(^|[^a-z0-9])'+escaped+'([^a-z0-9]|$)','i');
+      if (re.test(lower)) { found.set(skill.name, skill); break; }
+    }
+  });
+  return [...found.values()];
+}
+
+function matchSkills(resumeText, jobDescription) {
+  const resumeSkills = extractSkillsFromText(resumeText);
+  const jdSkills = extractSkillsFromText(jobDescription);
+  const resumeSet = new Set(resumeSkills.map(s=>s.name));
+  const matched = jdSkills.filter(s=>resumeSet.has(s.name));
+  const missing = jdSkills.filter(s=>!resumeSet.has(s.name));
+  return { matched, missing, jdSkills, resumeSkills };
+}
+
+/* ========================= PARSER ========================= */
+
+const EMAIL_RE = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/;
+const PHONE_RE = /(\+?\d[\d\s().-]{8,}\d)/;
+const LINKEDIN_RE = /(?:linkedin\.com\/in\/|linkedin\.com\/pub\/)[a-zA-Z0-9_-]+/i;
+const GITHUB_RE = /(?:github\.com\/)[a-zA-Z0-9_-]+/i;
+
+function extractContactInfo(text) {
+  return {
+    email: text.match(EMAIL_RE)?.[0] ?? null,
+    phone: text.match(PHONE_RE)?.[0]?.trim() ?? null,
+    linkedin: text.match(LINKEDIN_RE)?.[0] ?? null,
+    github: text.match(GITHUB_RE)?.[0] ?? null,
+  };
+}
+
+const SECTION_PATTERNS = {
+  contact: [/\b(contact|phone|email|address)\b/i],
+  email: [EMAIL_RE], phone: [PHONE_RE], linkedin: [LINKEDIN_RE], github: [GITHUB_RE],
+  skills: [/\b(skills|technical skills|core competencies|technologies)\b/i],
+  education: [/\b(education|academic|university|college|degree|bachelor|master|phd|b\.?sc|m\.?sc)\b/i],
+  experience: [/\b(experience|employment|work history|professional experience|internship)\b/i],
+  projects: [/\b(projects|portfolio|case study|case studies)\b/i],
+  summary: [/\b(summary|objective|profile|about me|summary of qualifications)\b/i],
+  certifications: [/\b(certification|certificate|certified|licenses?|accreditation)\b/i],
+};
+
+function detectSections(text) {
+  const s = {};
+  Object.keys(SECTION_PATTERNS).forEach(k => { s[k] = SECTION_PATTERNS[k].some(re=>re.test(text)); });
+  return s;
+}
+
+async function parseResumeFile(file) {
+  const ext = (file.name.split('.').pop()||'').toLowerCase();
+  let text = '', fileType = 'txt';
+  if (ext === 'pdf' || file.type === 'application/pdf') { fileType='pdf'; text = await parsePdf(file); }
+  else if (ext === 'docx') { fileType='docx'; text = await parseDocx(file); }
+  else if (ext === 'txt') { fileType='txt'; text = await file.text(); }
+  else throw new Error('Unsupported file type ".'+ext+'". Please upload a PDF, DOCX, or TXT file.');
+  return { text, fileName: file.name, fileSize: file.size, fileType };
+}
+
+async function parsePdf(file) {
+  const buf = await file.arrayBuffer();
+  const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+  const pages = [];
+  for (let i=1; i<=pdf.numPages; i++) {
+    const page = await pdf.getPage(i);
+    const content = await page.getTextContent();
+    pages.push(content.items.map(it => it.str || '').join(' '));
+  }
+  return pages.join('\n').trim();
+}
+
+async function parseDocx(file) {
+  const buf = await file.arrayBuffer();
+  const result = await mammoth.extractRawText({ arrayBuffer: buf });
+  return result.value.trim();
+}
+
+/* ========================= MODELS ========================= */
+
+function scoreResume(input) {
+  const skillMatchScore = computeSkillMatch(input);
+  const educationScore = computeEducation(input);
+  const projectsScore = computeProjects(input);
+  const formattingScore = computeFormatting(input);
+  const experienceScore = computeExperience(input);
+  const breakdown = [
+    {label:'Skill Match',weight:40,score:skillMatchScore,maxScore:40},
+    {label:'Experience',weight:20,score:experienceScore,maxScore:20},
+    {label:'Education',weight:15,score:educationScore,maxScore:15},
+    {label:'Projects',weight:15,score:projectsScore,maxScore:15},
+    {label:'Formatting',weight:10,score:formattingScore,maxScore:10},
+  ];
+  const total = Math.min(100, Math.max(0, Math.round(breakdown.reduce((s,i)=>s+i.score,0))));
+  return { total, breakdown };
+}
+function computeSkillMatch(input) {
+  const total = input.jdSkills.length;
+  if (total === 0) return 20;
+  return Math.round((input.matchedSkills.length / total) * 40);
+}
+function computeExperience(input) {
+  let score = 0;
+  if (input.sections.experience) score += 12;
+  const ym = input.resumeText.match(/(\d+)\+?\s*(?:years?|yrs?)\s+(?:of\s+)?(?:experience|exp|professional)/i);
+  if (ym) { const y = parseInt(ym[1],10); score += y>=5?8:y>=3?6:y>=1?4:2; } else score += 4;
+  const verbs = /\b(developed|built|led|managed|designed|implemented|improved|launched|created|optimized|delivered|achieved|increased|reduced|automated)\b/gi;
+  const vc = (input.resumeText.match(verbs)||[]).length;
+  score += Math.min(4, Math.floor(vc/3));
+  return Math.min(20, score);
+}
+function computeEducation(input) {
+  let score = 0;
+  if (input.sections.education) score += 8;
+  const dm = input.resumeText.match(/\b(bachelor|master|phd|b\.?sc|m\.?sc|b\.?tech|m\.?tech|b\.?e|m\.?e|doctorate)\b/gi);
+  if (dm) { const u = new Set(dm.map(d=>d.toLowerCase())); if (u.has('phd')||u.has('doctorate')) score+=7; else if (u.has('master')||u.has('m.sc')||u.has('m.tech')||u.has('m.e')) score+=5; else score+=4; }
+  if (input.resumeText.match(/\b(gpa|grade)\s*[:.]?\s*(\d(?:\.\d+)?)\b/i)) score += 2;
+  return Math.min(15, score);
+}
+function computeProjects(input) {
+  let score = 0;
+  if (input.sections.projects) score += 8;
+  const pi = /\b(project|projects|portfolio|built|developed|github)\b/gi;
+  const c = (input.resumeText.match(pi)||[]).length;
+  score += Math.min(7, Math.floor(c/2));
+  if (input.contactInfo.github) score += 3;
+  return Math.min(15, score);
+}
+function computeFormatting(input) {
+  let score = 6;
+  if (input.sections.summary) score += 1;
+  if (input.sections.skills) score += 1;
+  if (input.contactInfo.email && input.contactInfo.phone) score += 1;
+  if (input.contactInfo.linkedin) score += 1;
+  const wc = input.resumeText.split(/\s+/).length;
+  if (wc >= 300 && wc <= 800) score += 1;
+  return Math.min(10, score);
+}
+
+function checkAts(input) {
+  const checks = [];
+  checks.push({label:'Contact Information',passed:input.sections.contact||(!!input.contactInfo.email&&!!input.contactInfo.phone),detail:input.contactInfo.email&&input.contactInfo.phone?'Email and phone found':'Missing email or phone'});
+  checks.push({label:'Email Address',passed:!!input.contactInfo.email,detail:input.contactInfo.email?input.contactInfo.email:'No email detected'});
+  checks.push({label:'Phone Number',passed:!!input.contactInfo.phone,detail:input.contactInfo.phone?'Present':'No phone detected'});
+  checks.push({label:'LinkedIn Profile',passed:!!input.contactInfo.linkedin,detail:input.contactInfo.linkedin?input.contactInfo.linkedin:'No LinkedIn URL found'});
+  checks.push({label:'GitHub Profile',passed:!!input.contactInfo.github,detail:input.contactInfo.github?input.contactInfo.github:'No GitHub URL found'});
+  checks.push({label:'Skills Section',passed:input.sections.skills,detail:input.sections.skills?'Dedicated skills section detected':'No clear skills section'});
+  checks.push({label:'Education Section',passed:input.sections.education,detail:input.sections.education?'Present':'No education section detected'});
+  checks.push({label:'Experience Section',passed:input.sections.experience,detail:input.sections.experience?'Present':'No experience section detected'});
+  checks.push({label:'Projects Section',passed:input.sections.projects,detail:input.sections.projects?'Present':'No projects section detected'});
+  checks.push({label:'Professional Summary',passed:input.sections.summary,detail:input.sections.summary?'Present':'No summary/objective section'});
+  const penalties = [];
+  const lower = input.resumeText.toLowerCase();
+  if (input.fileType==='pdf' && /figure|image|photo|graphic|\.png|\.jpg/i.test(input.resumeText)) penalties.push('Resume may contain images that ATS cannot parse');
+  if (/\b(table|tabular|column|row)\b/i.test(input.resumeText)) penalties.push('Tables detected — ATS may struggle to parse tabular content');
+  if (input.resumeText.length < 500) penalties.push('Resume text is very short — content may be embedded in images');
+  const scr = (input.resumeText.match(/[^a-zA-Z0-9\s.,;:!?'"()\/@+#]/g)||[]).length / Math.max(input.resumeText.length,1);
+  if (scr > 0.05) penalties.push('High special-character density may interfere with ATS parsing');
+  if (/\b\s{6,}\b/.test(input.resumeText) && lower.includes('|')) penalties.push('Possible multi-column layout detected');
+  let score = 100;
+  checks.forEach(c => { if (!c.passed) score -= 8; });
+  for (let i=0; i<penalties.length; i++) score -= 5;
+  return { score: Math.max(0,Math.min(100,score)), checks, penalties };
+}
+
+function generateSuggestions(input) {
+  const s = [];
+  if (input.missingSkills.length > 0) {
+    const top = input.missingSkills.slice(0,5).map(x=>x.name).join(', ');
+    s.push({type:'critical',title:'Add missing key skills: '+top,detail:'The job description emphasizes '+input.missingSkills.length+' skills not found in your resume. Tailor your skills section and experience bullets to naturally include the most important ones.'});
+  }
+  if (input.matchRate < 0.5) s.push({type:'critical',title:'Low keyword match — tailor your resume',detail:"Your resume matches fewer than half of the skills in the job description. Mirror the job's language and prioritize relevant experience at the top."});
+  if (!input.contactInfo.github) s.push({type:'improvement',title:'Add your GitHub profile link',detail:'Including a GitHub URL lets recruiters review your code and projects directly, strengthening your application for technical roles.'});
+  if (!input.contactInfo.linkedin) s.push({type:'improvement',title:'Add your LinkedIn profile link',detail:'A LinkedIn URL is expected on modern resumes and helps recruiters verify your professional background.'});
+  if (!/\b(\d+%|\$\d|\d+x|reduced|increased|saved|improved|grew|cut|boosted)\b/i.test(input.resumeText)) s.push({type:'improvement',title:'Quantify your achievements',detail:'Use metrics like "reduced latency by 30%" or "served 10K users" to make impact concrete. Quantified achievements are far more compelling to recruiters and ATS.'});
+  if (!input.sections.summary) s.push({type:'improvement',title:'Add a professional summary',detail:'A 2–3 line summary at the top frames your application and gives ATS systems keyword-rich context about your profile.'});
+  if (!input.sections.projects) s.push({type:'improvement',title:'Include a projects section',detail:'Showcase 2–3 relevant projects with technologies used and outcomes achieved. This is especially valuable for early-career and technical candidates.'});
+  if (!input.sections.certifications) s.push({type:'tip',title:'Mention relevant certifications',detail:'Certifications (AWS, TensorFlow, Scrum, etc.) validate your skills and often match explicit requirements in job descriptions.'});
+  const av = /\b(developed|built|led|managed|designed|implemented|improved|launched|created|optimized|delivered)\b/gi;
+  const vc = (input.resumeText.match(av)||[]).length;
+  const bc = (input.resumeText.match(/^[•\-*]/gm)||[]).length;
+  if (vc < 5 || bc < 3) s.push({type:'tip',title:'Use strong action verbs in bullet points',detail:'Start experience bullets with power verbs (Developed, Led, Optimized) rather than passive descriptions. Aim for 5+ action-verb bullets.'});
+  const wc = input.resumeText.split(/\s+/).length;
+  if (wc < 300) s.push({type:'tip',title:'Expand your resume content',detail:'Your resume has ~'+wc+' words. Aim for 300–800 words to provide enough detail for ATS keyword matching without overwhelming recruiters.'});
+  else if (wc > 900) s.push({type:'tip',title:'Consider trimming your resume',detail:'Your resume has ~'+wc+' words. Condense to the most relevant, high-impact content to keep it under two pages.'});
+  if (input.atsCheck.penalties.length > 0) s.push({type:'critical',title:'Resolve ATS formatting issues',detail:input.atsCheck.penalties.join(' ')});
+  if (input.resumeScore.total < 70) s.push({type:'tip',title:'Increase keyword density',detail:'Weave job-description keywords naturally into your experience and skills sections. Avoid keyword stuffing, but ensure critical terms appear at least once.'});
+  return s;
+}
+
+function buildCategoryStats(matched, jdSkills) {
+  const stats = new Map();
+  CATEGORY_ORDER.forEach(cat => stats.set(cat, {category:cat, matched:0, total:0}));
+  jdSkills.forEach(s => { const e = stats.get(s.category); if (e) e.total++; });
+  const mn = new Set(matched.map(s=>s.name));
+  jdSkills.forEach(s => { if (mn.has(s.name)) { const e = stats.get(s.category); if (e) e.matched++; } });
+  return [...stats.values()].filter(s => s.total > 0);
+}
+
+/* ========================= REPORT ========================= */
+
+function escapeHtml(t) { return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;'); }
+
+function downloadReport(result) {
+  const date = new Date().toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'});
+  const sc = result.resumeScore.total>=80?'#10b981':result.resumeScore.total>=60?'#f59e0b':result.resumeScore.total>=40?'#f97316':'#ef4444';
+  const br = result.resumeScore.breakdown.map(b=>'<tr><td>'+b.label+'</td><td style="text-align:center">'+b.score+'/'+b.maxScore+'</td><td style="text-align:center">'+b.weight+'%</td></tr>').join('');
+  const ar = result.atsCheck.checks.map(c=>'<tr><td>'+c.label+'</td><td style="text-align:center">'+(c.passed?'✓ Pass':'✗ Fail')+'</td><td>'+(c.detail||'')+'</td></tr>').join('');
+  const sr = result.suggestions.map(s=>'<tr><td style="text-transform:capitalize">'+s.type+'</td><td><strong>'+escapeHtml(s.title)+'</strong><br/>'+escapeHtml(s.detail)+'</td></tr>').join('');
+  const cr = result.categoryStats.map(c=>{const pct=c.total>0?Math.round(c.matched/c.total*100):0;const col=CATEGORY_COLORS[c.category]||'#64748b';return '<tr><td><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:'+col+';margin-right:6px"></span>'+c.category+'</td><td style="text-align:center">'+c.matched+'/'+c.total+'</td><td style="text-align:center">'+pct+'%</td></tr>';}).join('');
+  const html = '<!DOCTYPE html><html><head><meta charset="UTF-8"/><title>Resume Analysis Report</title><style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:Segoe UI,Arial,sans-serif;color:#1e293b;background:#f8fafc;padding:32px}.h{text-align:center;margin-bottom:32px;padding:24px;background:#fff;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.08)}.h h1{font-size:28px;color:#0f172a;margin-bottom:4px}.h .m{color:#64748b;font-size:14px}.sh{display:flex;justify-content:center;gap:48px;margin:24px 0}.sc{width:120px;height:120px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff}.sc .n{font-size:36px;font-weight:700}.sc .l{font-size:11px;text-transform:uppercase;letter-spacing:1px}.s{background:#fff;border-radius:12px;padding:24px;margin-bottom:20px;box-shadow:0 1px 3px rgba(0,0,0,.08)}.s h2{font-size:18px;color:#0f172a;margin-bottom:16px;padding-bottom:8px;border-bottom:2px solid #f1f5f9}table{width:100%;border-collapse:collapse;font-size:14px}th{text-align:left;padding:8px 12px;background:#f8fafc;color:#475569;font-weight:600}td{padding:8px 12px;border-bottom:1px solid #f1f5f9}.sl{display:flex;flex-wrap:wrap;gap:8px}.t{padding:4px 12px;border-radius:20px;font-size:13px;font-weight:500}.t.m{background:#d1fae5;color:#065f46}.t.x{background:#fee2e2;color:#991b1b}.f{text-align:center;color:#94a3b8;font-size:12px;margin-top:24px}</style></head><body>'+
+    '<div class="h"><h1>AI Resume Analysis Report</h1><p class="m">File: '+escapeHtml(result.fileName)+' | Generated: '+date+'</p><div class="sh"><div class="sc" style="background:'+sc+'"><span class="n">'+result.resumeScore.total+'</span><span class="l">Resume Score</span></div><div class="sc" style="background:#3b82f6"><span class="n">'+result.atsCheck.score+'</span><span class="l">ATS Score</span></div><div class="sc" style="background:#8b5cf6"><span class="n">'+Math.round(result.matchRate*100)+'%</span><span class="l">Match Rate</span></div></div></div>'+
+    '<div class="s"><h2>Score Breakdown</h2><table><thead><tr><th>Category</th><th style="text-align:center">Score</th><th style="text-align:center">Weight</th></tr></thead><tbody>'+br+'</tbody></table></div>'+
+    '<div class="s"><h2>Matched Skills ('+result.matchedSkills.length+')</h2><div class="sl">'+result.matchedSkills.map(s=>'<span class="t m">'+escapeHtml(s.name)+'</span>').join('')+'</div></div>'+
+    '<div class="s"><h2>Missing Skills ('+result.missingSkills.length+')</h2><div class="sl">'+result.missingSkills.map(s=>'<span class="t x">'+escapeHtml(s.name)+'</span>').join('')+'</div></div>'+
+    '<div class="s"><h2>Skill Categories</h2><table><thead><tr><th>Category</th><th style="text-align:center">Matched/Total</th><th style="text-align:center">Coverage</th></tr></thead><tbody>'+cr+'</tbody></table></div>'+
+    '<div class="s"><h2>ATS Compatibility</h2><table><thead><tr><th>Check</th><th style="text-align:center">Status</th><th>Detail</th></tr></thead><tbody>'+ar+'</tbody></table>'+(result.atsCheck.penalties.length>0?'<p style="margin-top:12px;color:#991b1b;font-size:13px"><strong>Penalties:</strong> '+result.atsCheck.penalties.map(escapeHtml).join('; ')+'</p>':'')+'</div>'+
+    '<div class="s"><h2>Improvement Suggestions</h2><table><thead><tr><th style="width:120px">Priority</th><th>Suggestion</th></tr></thead><tbody>'+sr+'</tbody></table></div>'+
+    '<div class="f">Generated by AI Resume Analyzer | This report is automated and should be used as a guide alongside human review.</div></body></html>';
+  const blob = new Blob([html], {type:'text/html;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'resume-report-'+result.fileName.replace(/\.[^.]+$/,'')+'.html';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+}
+
+/* ========================= ANALYSIS ========================= */
+
+function analyzeResume(resume, jobDescription) {
+  const contactInfo = extractContactInfo(resume.text);
+  const sections = detectSections(resume.text);
+  const { matched, missing, jdSkills, resumeSkills } = matchSkills(resume.text, jobDescription);
+  const resumeScore = scoreResume({matchedSkills:matched,missingSkills:missing,jdSkills,resumeSkills,resumeText:resume.text,jobDescription,sections,contactInfo});
+  const atsCheck = checkAts({resumeText:resume.text,sections,contactInfo,fileType:resume.fileType});
+  const matchRate = jdSkills.length>0 ? matched.length/jdSkills.length : 0;
+  const suggestions = generateSuggestions({missingSkills:missing,resumeScore,atsCheck,sections,contactInfo,resumeText:resume.text,matchRate});
+  const jdKeywords = extractKeywords(jobDescription,20);
+  const resumeKeywords = extractKeywords(resume.text,20);
+  const categoryStats = buildCategoryStats(matched, jdSkills);
+  return { resumeScore, atsCheck, foundSkills:resumeSkills, missingSkills:missing, matchedSkills:matched, jdKeywords, resumeKeywords, categoryStats, suggestions, matchRate, contactInfo, sections, wordCount:resume.text.split(/\s+/).filter(Boolean).length, fileName:resume.fileName };
+}
+
+/* ========================= CHARTS ========================= */
+
+function GaugeChart({ value, label, size }) {
+  size = size || 200;
+  const radius = size * 0.38, sw = size * 0.09, center = size/2;
+  const startAngle=-90, endAngle=90, angleRange=endAngle-startAngle;
+  const valueAngle=startAngle+(value/100)*angleRange;
+  const ptc=(a,r)=>{r=r||radius;const rad=a*Math.PI/180;return{x:center+r*Math.cos(rad),y:center+r*Math.sin(rad)};};
+  const s=ptc(startAngle), e=ptc(endAngle), ve=ptc(valueAngle);
+  const track='M '+s.x+' '+s.y+' A '+radius+' '+radius+' 0 0 1 '+e.x+' '+e.y;
+  const val='M '+s.x+' '+s.y+' A '+radius+' '+radius+' 0 0 1 '+ve.x+' '+ve.y;
+  const color=value>=80?'#10b981':value>=60?'#f59e0b':value>=40?'#f97316':'#ef4444';
+  return (
+    <div className="flex flex-col items-center">
+      <svg width={size} height={size*0.62} viewBox={'0 0 '+size+' '+size*0.62}>
+        <path d={track} fill="none" stroke="#e2e8f0" strokeWidth={sw} strokeLinecap="round"/>
+        <path d={val} fill="none" stroke={color} strokeWidth={sw} strokeLinecap="round" style={{transition:'all 0.8s cubic-bezier(0.4,0,0.2,1)'}}/>
+        <text x={center} y={center-8} textAnchor="middle" className="fill-slate-900 font-bold" style={{fontSize:size*0.18}}>{value}</text>
+        <text x={center} y={center+size*0.06} textAnchor="middle" className="fill-slate-400 font-medium" style={{fontSize:size*0.06}}>/ 100</text>
+      </svg>
+      <span className="text-sm font-medium text-slate-500 -mt-1">{label}</span>
+    </div>
+  );
+}
+
+function DonutChart({ matched, missing, size }) {
+  size = size || 220;
+  const total = matched.length + missing.length;
+  const matchedPct = total>0 ? matched.length/total : 0;
+  const radius=size*0.4, sw=size*0.13, center=size/2;
+  const circ=2*Math.PI*radius, ml=circ*matchedPct, xl=circ-ml;
+  return (
+    <div className="flex flex-col items-center">
+      <svg width={size} height={size} viewBox={'0 0 '+size+' '+size}>
+        <circle cx={center} cy={center} r={radius} fill="none" stroke="#e2e8f0" strokeWidth={sw}/>
+        <circle cx={center} cy={center} r={radius} fill="none" stroke={CATEGORY_COLORS.Programming} strokeWidth={sw} strokeDasharray={ml+' '+circ} strokeDashoffset={0} transform={'rotate(-90 '+center+' '+center+')'} strokeLinecap="round" style={{transition:'stroke-dasharray 0.8s ease'}}/>
+        <circle cx={center} cy={center} r={radius} fill="none" stroke={CATEGORY_COLORS.Cloud} strokeWidth={sw} strokeDasharray={xl+' '+circ} strokeDashoffset={-ml} transform={'rotate(-90 '+center+' '+center+')'} strokeLinecap="round" style={{transition:'stroke-dasharray 0.8s ease'}}/>
+        <text x={center} y={center-4} textAnchor="middle" className="fill-slate-900 font-bold" style={{fontSize:size*0.16}}>{Math.round(matchedPct*100)}%</text>
+        <text x={center} y={center+size*0.08} textAnchor="middle" className="fill-slate-400 font-medium" style={{fontSize:size*0.05}}>Matched</text>
+      </svg>
+      <div className="flex gap-4 mt-1">
+        <div className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full" style={{backgroundColor:CATEGORY_COLORS.Programming}}/><span className="text-xs text-slate-500 font-medium">Matched ({matched.length})</span></div>
+        <div className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full" style={{backgroundColor:CATEGORY_COLORS.Cloud}}/><span className="text-xs text-slate-500 font-medium">Missing ({missing.length})</span></div>
+      </div>
+    </div>
+  );
+}
+
+function RadarChart({ stats, size }) {
+  size = size || 280;
+  const center=size/2, radius=size*0.36, labelR=radius+24;
+  const axes=stats.slice(0,8), angleStep=(Math.PI*2)/Math.max(axes.length,1);
+  const ptAt=(i,r)=>{r=r||radius;const a=-Math.PI/2+i*angleStep;return{x:center+r*Math.cos(a),y:center+r*Math.sin(a)};};
+  const rings=[0.25,0.5,0.75,1];
+  const dp=axes.map((st,i)=>{const r=st.total>0?st.matched/st.total:0;return ptAt(i,radius*r);});
+  const dataPath=axes.length>2?'M '+dp.map(p=>p.x+' '+p.y).join(' L ')+' Z':'';
+  return (
+    <div className="flex justify-center">
+      <svg width={size} height={size} viewBox={'0 0 '+size+' '+size}>
+        {rings.map((ratio,ri)=>{const rp=axes.map((_,i)=>ptAt(i,radius*ratio));const p=axes.length>2?'M '+rp.map(p=>p.x+' '+p.y).join(' L ')+' Z':'';return <path key={ri} d={p} fill="none" stroke="#e2e8f0" strokeWidth={1}/>;})}
+        {axes.map((_,i)=>{const p=ptAt(i,radius);return <line key={i} x1={center} y1={center} x2={p.x} y2={p.y} stroke="#e2e8f0" strokeWidth={1}/>;})}
+        {dataPath && <><path d={dataPath} fill="rgba(59,130,246,0.15)" stroke="#3b82f6" strokeWidth={2} style={{transition:'all 0.8s ease'}}/>{dp.map((p,i)=><circle key={i} cx={p.x} cy={p.y} r={3.5} fill="#3b82f6"/>)}</>}
+        {axes.map((st,i)=>{const p=ptAt(i,labelR);const l=st.category.length>10?st.category.slice(0,9)+'…':st.category;return <text key={i} x={p.x} y={p.y} textAnchor="middle" dominantBaseline="middle" className="fill-slate-500 font-medium" style={{fontSize:10}}>{l}</text>;})}
+        <circle cx={center} cy={center} r={3} fill="#cbd5e1"/>
+      </svg>
+    </div>
+  );
+}
+
+function ScoreBarChart({ items }) {
+  return (
+    <div className="space-y-4">
+      {items.map(item=>{
+        const pct=item.maxScore>0?(item.score/item.maxScore)*100:0;
+        const color=pct>=80?'#10b981':pct>=60?'#f59e0b':pct>=40?'#f97316':'#ef4444';
+        return (
+          <div key={item.label}>
+            <div className="flex justify-between items-center mb-1.5">
+              <span className="text-sm font-medium text-slate-700">{item.label}</span>
+              <span className="text-sm font-semibold text-slate-500">{item.score}/{item.maxScore}</span>
+            </div>
+            <div className="h-2.5 bg-slate-100 rounded-full overflow-hidden">
+              <div className="h-full rounded-full" style={{width:pct+'%',backgroundColor:color,transition:'width 0.8s cubic-bezier(0.4,0,0.2,1)'}}/>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/* ========================= COMPONENTS ========================= */
+
+function UploadPanel({ onResumeReady, resume, onClear }) {
+  const inputRef = useRef(null);
+  const [dragging, setDragging] = useState(false);
+  const [parsing, setParsing] = useState(false);
+  const [error, setError] = useState(null);
+
+  const handleFile = async (file) => {
+    setParsing(true); setError(null);
+    try { const p = await parseResumeFile(file); onResumeReady(p); }
+    catch(e) { setError(e.message||'Failed to parse file'); }
+    finally { setParsing(false); }
+  };
+  const onDrop = (e) => { e.preventDefault(); setDragging(false); const f=e.dataTransfer.files[0]; if(f) handleFile(f); };
+
+  if (resume) {
+    return (
+      <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <div className="flex items-start justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-11 h-11 rounded-xl bg-emerald-50 flex items-center justify-center"><Icon name="CheckCircle2" size={20} className="text-emerald-600"/></div>
+            <div>
+              <p className="font-semibold text-slate-800 text-sm truncate max-w-[200px]">{resume.fileName}</p>
+              <p className="text-xs text-slate-400 mt-0.5">{resume.fileType.toUpperCase()} · {Math.round(resume.fileSize/1024)} KB · {resume.text.split(/\s+/).length} words</p>
+            </div>
+          </div>
+          <button onClick={onClear} className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"><Icon name="X" size={16}/></button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+      <div onClick={()=>inputRef.current&&inputRef.current.click()} onDragOver={e=>{e.preventDefault();setDragging(true);}} onDragLeave={()=>setDragging(false)} onDrop={onDrop}
+        className={'relative border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition-all '+(dragging?'border-blue-400 bg-blue-50':'border-slate-300 hover:border-blue-300 hover:bg-slate-50')}>
+        <input ref={inputRef} type="file" accept=".pdf,.docx,.txt,application/pdf" className="hidden" onChange={e=>{const f=e.target.files[0];if(f)handleFile(f);}}/>
+        {parsing ? (
+          <div className="flex flex-col items-center gap-3"><div className="w-10 h-10 border-3 border-blue-500 border-t-transparent rounded-full animate-spin"/><p className="text-sm font-medium text-slate-600">Parsing resume…</p></div>
+        ) : error ? (
+          <div className="flex flex-col items-center gap-3"><div className="w-11 h-11 rounded-full bg-red-50 flex items-center justify-center"><Icon name="AlertCircle" size={20} className="text-red-500"/></div><p className="text-sm font-medium text-red-600">{error}</p><p className="text-xs text-slate-400">Click to try again</p></div>
+        ) : (
+          <div className="flex flex-col items-center gap-3">
+            <div className="w-12 h-12 rounded-xl bg-blue-50 flex items-center justify-center"><Icon name="UploadCloud" size={24} className="text-blue-500"/></div>
+            <div><p className="font-semibold text-slate-700 text-sm">Upload your resume</p><p className="text-xs text-slate-400 mt-1">Drag & drop or click to browse</p></div>
+            <div className="flex gap-2 mt-1">
+              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md"><Icon name="FileText" size={12}/> PDF</span>
+              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md"><Icon name="FileUp" size={12}/> DOCX</span>
+              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">TXT</span>
+            </div>
+          </div>
+        )}
+      </div>
+      <button onClick={()=>onResumeReady({text:SAMPLE_RESUME_TEXT,fileName:'sample-resume.txt',fileSize:SAMPLE_RESUME_TEXT.length,fileType:'txt'})}
+        className="mt-3 w-full flex items-center justify-center gap-2 py-2 text-xs font-medium text-slate-500 hover:text-blue-600 transition-colors">
+        <Icon name="Sparkles" size={14}/> Or try with a sample resume
+      </button>
+    </div>
+  );
+}
+
+function JobInputPanel({ jobDescription, onJobDescriptionChange, selectedRoleId, onRoleChange, onAnalyze, canAnalyze, loading }) {
+  const handleRoleChange = (id) => { onRoleChange(id); const r = JOB_ROLES.find(x=>x.id===id); if(r) onJobDescriptionChange(r.description); };
+  return (
+    <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+      <div className="flex items-center gap-2 mb-4"><Icon name="Briefcase" size={16} className="text-slate-400"/><h3 className="font-semibold text-slate-700 text-sm">Job Description</h3></div>
+      <div className="mb-3">
+        <label className="text-xs font-medium text-slate-500 mb-1.5 block">Select a job role template</label>
+        <div className="relative">
+          <select value={selectedRoleId} onChange={e=>handleRoleChange(e.target.value)} className="w-full appearance-none bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-400 cursor-pointer">
+            {JOB_ROLES.map(r=><option key={r.id} value={r.id}>{r.title}</option>)}
+          </select>
+          <svg className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.06l3.71-3.83a.75.75 0 111.08 1.04l-4.25 4.39a.75.75 0 01-1.08 0L5.21 8.27a.75.75 0 01.02-1.06z" clipRule="evenodd"/></svg>
+        </div>
+      </div>
+      <div>
+        <div className="flex items-center justify-between mb-1.5">
+          <label className="text-xs font-medium text-slate-500">Paste or edit the job description</label>
+          <span className={'text-[11px] '+(jobDescription.length>0?'text-slate-400':'text-slate-300')}>{jobDescription.length} chars</span>
+        </div>
+        <textarea value={jobDescription} onChange={e=>onJobDescriptionChange(e.target.value)} placeholder="Paste the job description here, or select a role template above…" rows={7}
+          className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5 text-sm text-slate-700 placeholder:text-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-400 resize-none leading-relaxed"/>
+      </div>
+      <button onClick={onAnalyze} disabled={!canAnalyze||loading}
+        className={'mt-4 w-full flex items-center justify-center gap-2 py-3 rounded-xl font-semibold text-sm transition-all '+(canAnalyze&&!loading?'bg-slate-900 text-white hover:bg-slate-800 shadow-lg shadow-slate-900/10 active:scale-[0.98]':'bg-slate-100 text-slate-400 cursor-not-allowed')}>
+        {loading ? <><div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"/>Analyzing…</> : <><Icon name="Clipboard" size={16}/>Analyze Resume</>}
+      </button>
+    </div>
+  );
+}
+
+function SkillColumn({ title, count, skills, iconName, accent }) {
+  const a = {emerald:{bg:'bg-emerald-50',text:'text-emerald-600',ring:'ring-emerald-100'},red:{bg:'bg-red-50',text:'text-red-600',ring:'ring-red-100'},blue:{bg:'bg-blue-50',text:'text-blue-600',ring:'ring-blue-100'}}[accent];
+  return (
+    <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+      <div className="flex items-center gap-2.5 mb-4">
+        <div className={'w-8 h-8 rounded-lg '+a.bg+' '+a.text+' flex items-center justify-center ring-4 '+a.ring}><Icon name={iconName} size={16}/></div>
+        <h3 className="font-bold text-slate-800 text-sm">{title}</h3>
+        <span className={'ml-auto text-xs font-bold '+a.text+' '+a.bg+' px-2 py-0.5 rounded-full'}>{count}</span>
+      </div>
+      {skills.length===0 ? <p className="text-sm text-slate-300 py-6 text-center">No skills detected</p> :
+        <div className="flex flex-wrap gap-2">
+          {skills.map(s=><span key={s.name} className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-700 bg-slate-50 border border-slate-100"><span className="w-2 h-2 rounded-full" style={{backgroundColor:CATEGORY_COLORS[s.category]}}/>{s.name}</span>)}
+        </div>}
+    </div>
+  );
+}
+
+function SkillsPanel({ matched, missing, found }) {
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+      <SkillColumn title="Matched Skills" count={matched.length} skills={matched} iconName="Check" accent="emerald"/>
+      <SkillColumn title="Missing Skills" count={missing.length} skills={missing} iconName="X" accent="red"/>
+      <SkillColumn title="All Skills Found" count={found.length} skills={found} iconName="Tag" accent="blue"/>
+    </div>
+  );
+}
+
+function AtsPanel({ atsCheck }) {
+  const passed = atsCheck.checks.filter(c=>c.passed).length;
+  return (
+    <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+      <div className="flex items-center justify-between mb-5">
+        <div className="flex items-center gap-2.5"><div className="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center"><Icon name="ShieldCheck" size={16} className="text-blue-600"/></div><h3 className="font-bold text-slate-800 text-base">ATS Compatibility</h3></div>
+        <span className="text-sm font-bold text-slate-500">{passed}/{atsCheck.checks.length} passed</span>
+      </div>
+      <div className="space-y-2.5">
+        {atsCheck.checks.map(c=>(
+          <div key={c.label} className="flex items-start gap-3 py-2 px-3 rounded-lg hover:bg-slate-50 transition-colors">
+            <div className={'mt-0.5 w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0 '+(c.passed?'bg-emerald-100':'bg-red-100')}>
+              <Icon name={c.passed?'Check':'X'} size={12} className={c.passed?'text-emerald-600':'text-red-500'}/>
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className={'text-sm font-medium '+(c.passed?'text-slate-700':'text-slate-800')}>{c.label}</p>
+              {c.detail && <p className="text-xs text-slate-400 mt-0.5">{c.detail}</p>}
+            </div>
+          </div>
+        ))}
+      </div>
+      {atsCheck.penalties.length>0 && (
+        <div className="mt-4 p-3 rounded-lg bg-amber-50 border border-amber-100">
+          <div className="flex items-center gap-2 mb-1.5"><Icon name="AlertTriangle" size={16} className="text-amber-600"/><p className="text-xs font-bold text-amber-800">Formatting Penalties</p></div>
+          <ul className="space-y-1">{atsCheck.penalties.map((p,i)=><li key={i} className="text-xs text-amber-700 pl-6">• {p}</li>)}</ul>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function KeywordPanel({ jdKeywords, resumeKeywords }) {
+  const jdSet=new Set(jdKeywords), resumeSet=new Set(resumeKeywords);
+  return (
+    <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+      <div className="flex items-center gap-2.5 mb-5"><div className="w-8 h-8 rounded-lg bg-teal-50 flex items-center justify-center"><Icon name="KeyRound" size={16} className="text-teal-600"/></div><h3 className="font-bold text-slate-800 text-base">Keyword Comparison</h3></div>
+      <div className="space-y-5">
+        <div>
+          <div className="flex items-center gap-1.5 mb-2"><Icon name="FileText" size={14} className="text-slate-400"/><p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">From Job Description</p></div>
+          <div className="flex flex-wrap gap-1.5">
+            {jdKeywords.slice(0,18).map(kw=>{const ir=resumeSet.has(kw);return <span key={kw} className={'px-2 py-1 rounded-md text-xs font-medium '+(ir?'bg-emerald-50 text-emerald-700 border border-emerald-100':'bg-slate-50 text-slate-500 border border-slate-100')}>{kw}</span>;})}
+          </div>
+        </div>
+        <div className="h-px bg-slate-100"/>
+        <div>
+          <div className="flex items-center gap-1.5 mb-2"><Icon name="FileText" size={14} className="text-slate-400"/><p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">From Your Resume</p></div>
+          <div className="flex flex-wrap gap-1.5">
+            {resumeKeywords.slice(0,18).map(kw=>{const ij=jdSet.has(kw);return <span key={kw} className={'px-2 py-1 rounded-md text-xs font-medium '+(ij?'bg-emerald-50 text-emerald-700 border border-emerald-100':'bg-slate-50 text-slate-500 border border-slate-100')}>{kw}</span>;})}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const TYPE_CONFIG = {
+  critical:{iconName:'AlertCircle',bg:'bg-red-50',iconBg:'bg-red-100',iconColor:'text-red-600',label:'Critical',labelBg:'bg-red-100 text-red-700',border:'border-red-100'},
+  improvement:{iconName:'TrendingUp',bg:'bg-amber-50',iconBg:'bg-amber-100',iconColor:'text-amber-600',label:'Improvement',labelBg:'bg-amber-100 text-amber-700',border:'border-amber-100'},
+  tip:{iconName:'Info',bg:'bg-blue-50',iconBg:'bg-blue-100',iconColor:'text-blue-600',label:'Tip',labelBg:'bg-blue-100 text-blue-700',border:'border-blue-100'},
+};
+
+function SuggestionsPanel({ suggestions }) {
+  const critical=suggestions.filter(s=>s.type==='critical').length;
+  const improvements=suggestions.filter(s=>s.type==='improvement').length;
+  const tips=suggestions.filter(s=>s.type==='tip').length;
+  return (
+    <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+      <div className="flex items-center justify-between flex-wrap gap-3 mb-5">
+        <div className="flex items-center gap-2.5"><div className="w-8 h-8 rounded-lg bg-violet-50 flex items-center justify-center"><Icon name="Lightbulb" size={16} className="text-violet-600"/></div><h3 className="font-bold text-slate-800 text-base">Improvement Suggestions</h3></div>
+        <div className="flex gap-2 text-[11px] font-semibold">
+          {critical>0 && <span className="px-2 py-1 rounded-full bg-red-100 text-red-700">{critical} Critical</span>}
+          {improvements>0 && <span className="px-2 py-1 rounded-full bg-amber-100 text-amber-700">{improvements} Improvements</span>}
+          {tips>0 && <span className="px-2 py-1 rounded-full bg-blue-100 text-blue-700">{tips} Tips</span>}
+        </div>
+      </div>
+      {suggestions.length===0 ? (
+        <div className="py-8 text-center"><Icon name="Check" size={32} className="text-emerald-500 mx-auto mb-2"/><p className="text-sm font-medium text-slate-600">No issues found — your resume looks great!</p></div>
+      ) : (
+        <div className="space-y-3">
+          {suggestions.map((s,i)=>{const c=TYPE_CONFIG[s.type];return (
+            <div key={i} className={'flex items-start gap-3 p-4 rounded-xl '+c.bg+' border '+c.border}>
+              <div className={'w-8 h-8 rounded-lg '+c.iconBg+' '+c.iconColor+' flex items-center justify-center flex-shrink-0'}><Icon name={c.iconName} size={16}/></div>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2 mb-1"><span className={'text-[10px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded '+c.labelBg}>{c.label}</span></div>
+                <p className="text-sm font-semibold text-slate-800">{s.title}</p>
+                <p className="text-sm text-slate-600 mt-1 leading-relaxed">{s.detail}</p>
+              </div>
+            </div>
+          );})}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Dashboard({ result, onReset }) {
+  const tier=result.resumeScore.total>=80?'Excellent':result.resumeScore.total>=60?'Good':result.resumeScore.total>=40?'Fair':'Needs Work';
+  const tc=result.resumeScore.total>=80?'text-emerald-600 bg-emerald-50':result.resumeScore.total>=60?'text-amber-600 bg-amber-50':result.resumeScore.total>=40?'text-orange-600 bg-orange-50':'text-red-600 bg-red-50';
+  return (
+    <div className="space-y-5">
+      <div className="flex items-center justify-between flex-wrap gap-3">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-cyan-400 flex items-center justify-center shadow-lg shadow-blue-500/20"><Icon name="Sparkles" size={20} className="text-white"/></div>
+          <div><h2 className="font-bold text-slate-900 text-lg leading-tight">Analysis Complete</h2><p className="text-xs text-slate-400">{result.fileName} · {result.wordCount} words analyzed</p></div>
+        </div>
+        <div className="flex items-center gap-2">
+          <button onClick={()=>downloadReport(result)} className="flex items-center gap-2 px-4 py-2.5 bg-slate-900 text-white rounded-xl font-semibold text-sm hover:bg-slate-800 transition-colors shadow-lg shadow-slate-900/10 active:scale-[0.98]"><Icon name="Download" size={16}/>Download Report</button>
+          <button onClick={onReset} className="flex items-center gap-2 px-4 py-2.5 bg-white border border-slate-200 text-slate-600 rounded-xl font-semibold text-sm hover:bg-slate-50 transition-colors"><Icon name="RotateCcw" size={16}/>New Analysis</button>
+        </div>
+      </div>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col items-center justify-center">
+          <span className={'text-xs font-bold px-3 py-1 rounded-full mb-3 '+tc}>{tier}</span>
+          <GaugeChart value={result.resumeScore.total} label="Resume Score" size={220}/>
+        </div>
+        <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col items-center justify-center"><GaugeChart value={result.atsCheck.score} label="ATS Compatibility" size={220}/></div>
+        <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col items-center justify-center"><DonutChart matched={result.matchedSkills} missing={result.missingSkills} size={200}/></div>
+      </div>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm"><h3 className="font-bold text-slate-800 text-base mb-5">Score Breakdown</h3><ScoreBarChart items={result.resumeScore.breakdown}/></div>
+        <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm"><h3 className="font-bold text-slate-800 text-base mb-2">Skill Category Coverage</h3>{result.categoryStats.length>0?<RadarChart stats={result.categoryStats} size={300}/>:<p className="text-sm text-slate-400 py-12 text-center">No category data available</p>}</div>
+      </div>
+      <SkillsPanel matched={result.matchedSkills} missing={result.missingSkills} found={result.foundSkills}/>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5"><AtsPanel atsCheck={result.atsCheck}/><KeywordPanel jdKeywords={result.jdKeywords} resumeKeywords={result.resumeKeywords}/></div>
+      <SuggestionsPanel suggestions={result.suggestions}/>
+    </div>
+  );
+}
+
+/* ========================= APP ========================= */
+
+function App() {
+  const [resume, setResume] = useState(null);
+  const [jobDescription, setJobDescription] = useState('');
+  const [selectedRoleId, setSelectedRoleId] = useState(DEFAULT_JOB_ROLE_ID);
+  const [result, setResult] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+
+  const handleAnalyze = () => {
+    if (!resume || !jobDescription.trim()) return;
+    setLoading(true); setError(null);
+    setTimeout(() => {
+      try { setResult(analyzeResume(resume, jobDescription)); }
+      catch(e) { setError(e.message||'Failed to analyze resume'); }
+      finally { setLoading(false); }
+    }, 50);
+  };
+
+  const handleReset = () => { setResume(null); setJobDescription(''); setSelectedRoleId(DEFAULT_JOB_ROLE_ID); setResult(null); setError(null); };
+
+  return (
+    <div className="min-h-screen bg-slate-50">
+      <header className="sticky top-0 z-30 bg-white/80 backdrop-blur-lg border-b border-slate-200">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-cyan-400 flex items-center justify-center shadow-lg shadow-blue-500/20"><Icon name="FileSearch" size={20} className="text-white"/></div>
+            <div><h1 className="font-display font-bold text-slate-900 text-base leading-none">Resume<span className="text-blue-600">Lens</span></h1><p className="text-[10px] text-slate-400 font-medium tracking-wide uppercase mt-0.5">AI Resume Analyzer</p></div>
+          </div>
+          <span className="text-xs font-medium text-slate-500 hidden sm:block">Runs entirely in your browser</span>
+        </div>
+      </header>
+
+      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-8">
+        {result ? (
+          <div className="animate-fade-in-up"><Dashboard result={result} onReset={handleReset}/></div>
+        ) : (
+          <div className="animate-fade-in">
+            {!resume && !jobDescription && (
+              <section className="text-center pt-8 pb-4">
+                <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-blue-50 border border-blue-100 mb-5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse"/>
+                  <span className="text-xs font-semibold text-blue-600">Runs entirely in your browser — no data leaves your device</span>
+                </div>
+                <h2 className="font-display font-bold text-slate-900 text-3xl sm:text-4xl lg:text-5xl leading-tight tracking-tight max-w-2xl mx-auto">Optimize your resume for any job</h2>
+                <p className="text-slate-500 text-base sm:text-lg mt-4 max-w-xl mx-auto leading-relaxed">Upload your resume, paste a job description, and get an instant ATS score, skill gap analysis, and actionable suggestions.</p>
+              </section>
+            )}
+            <div className="grid grid-cols-1 lg:grid-cols-5 gap-5 mt-6">
+              <div className="lg:col-span-2 space-y-5">
+                <UploadPanel resume={resume} onResumeReady={setResume} onClear={()=>setResume(null)}/>
+                <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                  <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-3">What you'll get</p>
+                  <div className="space-y-2.5">
+                    <div className="flex items-center gap-3"><div className="w-8 h-8 rounded-lg flex items-center justify-center text-blue-600 bg-blue-50"><Icon name="Brain" size={16}/></div><span className="text-sm font-medium text-slate-600">Skill extraction & matching</span></div>
+                    <div className="flex items-center gap-3"><div className="w-8 h-8 rounded-lg flex items-center justify-center text-emerald-600 bg-emerald-50"><Icon name="ShieldCheck" size={16}/></div><span className="text-sm font-medium text-slate-600">ATS compatibility check</span></div>
+                    <div className="flex items-center gap-3"><div className="w-8 h-8 rounded-lg flex items-center justify-center text-violet-600 bg-violet-50"><Icon name="BarChart3" size={16}/></div><span className="text-sm font-medium text-slate-600">Visual score breakdown</span></div>
+                  </div>
+                </div>
+              </div>
+              <div className="lg:col-span-3">
+                <JobInputPanel jobDescription={jobDescription} onJobDescriptionChange={setJobDescription} selectedRoleId={selectedRoleId} onRoleChange={setSelectedRoleId} onAnalyze={handleAnalyze} canAnalyze={!!resume&&!!jobDescription.trim()} loading={loading}/>
+              </div>
+            </div>
+            {error && <div className="mt-5 p-4 rounded-xl bg-red-50 border border-red-100 text-sm text-red-600 font-medium">{error}</div>}
+            <section className="mt-12">
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                {[{n:'1',t:'Upload',d:'Add your resume as PDF or DOCX'},{n:'2',t:'Describe',d:'Paste a job description or pick a template'},{n:'3',t:'Analyze',d:'Get scores, charts, and suggestions'},{n:'4',t:'Download',d:'Export a full analysis report'}].map(s=>(
+                  <div key={s.n} className="relative bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                    <span className="absolute -top-3 -left-2 w-7 h-7 rounded-full bg-slate-900 text-white text-xs font-bold flex items-center justify-center">{s.n}</span>
+                    <h4 className="font-bold text-slate-800 text-sm mt-2">{s.t}</h4>
+                    <p className="text-xs text-slate-400 mt-1 leading-relaxed">{s.d}</p>
+                  </div>
+                ))}
+              </div>
+            </section>
+          </div>
+        )}
+      </main>
+
+      <footer className="border-t border-slate-200 mt-16">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <p className="text-xs text-slate-400 font-medium">ResumeLens — All processing happens locally in your browser.</p>
+          <p className="text-xs text-slate-300">16 job role templates · 180+ skills indexed</p>
+        </div>
+      </footer>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('app')).render(<App/>);
+</script>
+
+<div class="loader-overlay" id="loader">
+  <div style="text-align:center">
+    <div style="width:48px;height:48px;border:4px solid #3b82f6;border-top-color:transparent;border-radius:50%;animation:spin 1s linear infinite;margin:0 auto 16px"></div>
+    <p style="color:#64748b;font-size:14px;font-weight:500">Loading ResumeLens…</p>
+  </div>
+</div>
+<style>@keyframes spin{to{transform:rotate(360deg)}}</style>
+<script>
+  window.addEventListener('load', function() {
+    setTimeout(function() {
+      var l = document.getElementById('loader');
+      if (l) l.style.display = 'none';
+    }, 2500);
+  });
+</script>
+
+</body>
+</html>

@@ -1,0 +1,122 @@
+name,category,aliases
+Python,Programming,py
+Java,Programming,
+JavaScript,Programming,js;ecmascript
+TypeScript,Programming,ts
+C++,Programming,cpp;c plus plus
+C,Programming,
+C#,Programming,csharp;c sharp
+Go,Programming,golang
+Rust,Programming,
+Ruby,Programming,
+Kotlin,Programming,
+Swift,Programming,
+Scala,Programming,
+R,Programming,
+MATLAB,Programming,
+PHP,Programming,
+SQL,Programming,structured query language
+Shell,Programming,bash;shell scripting;sh
+Perl,Programming,
+TensorFlow,AI/ML,
+PyTorch,AI/ML,
+Keras,AI/ML,
+Scikit-learn,AI/ML,scikit learn;sklearn
+Pandas,AI/ML,
+NumPy,AI/ML,numpy
+Matplotlib,AI/ML,
+Seaborn,AI/ML,
+NLTK,AI/ML,
+spaCy,AI/ML,spacy
+Hugging Face,AI/ML,huggingface;transformers
+OpenCV,AI/ML,
+XGBoost,AI/ML,
+LightGBM,AI/ML,
+Machine Learning,AI/ML,ml
+Deep Learning,AI/ML,
+NLP,AI/ML,natural language processing
+Computer Vision,AI/ML,
+Reinforcement Learning,AI/ML,
+LLM,AI/ML,large language models;gpt
+LangChain,AI/ML,
+Generative AI,AI/ML,genai;gen ai
+Data Analysis,Data,data analytics
+Data Visualization,Data,
+Data Engineering,Data,
+ETL,Data,
+Data Mining,Data,
+Statistics,Data,statistical analysis
+Tableau,Data,
+Power BI,Data,powerbi
+Excel,Data,
+Looker,Data,
+Airflow,Data,apache airflow
+Spark,Data,apache spark
+Hadoop,Data,apache hadoop
+Kafka,Data,apache kafka
+dbt,Data,data build tool
+Snowflake,Data,
+Databricks,Data,
+AWS,Cloud,amazon web services
+Azure,Cloud,microsoft azure
+GCP,Cloud,google cloud;google cloud platform
+Docker,Cloud,
+Kubernetes,Cloud,k8s
+Terraform,Cloud,
+Lambda,Cloud,aws lambda
+EC2,Cloud,
+S3,Cloud,
+CloudFormation,Cloud,
+Serverless,Cloud,
+CI/CD,DevOps,cicd;continuous integration
+Jenkins,DevOps,
+GitHub Actions,DevOps,github actions
+GitLab CI,DevOps,
+Ansible,DevOps,
+Prometheus,DevOps,
+Grafana,DevOps,
+Nginx,DevOps,
+Linux,DevOps,
+Microservices,DevOps,
+REST API,DevOps,restful;rest apis
+GraphQL,DevOps,
+React,Web,reactjs;react.js
+Node.js,Web,node;nodejs
+Express,Web,expressjs
+Next.js,Web,nextjs
+Vue,Web,vuejs;vue.js
+Angular,Web,
+Django,Web,
+Flask,Web,
+FastAPI,Web,fast api
+Spring,Web,spring boot
+HTML,Web,html5
+CSS,Web,css3
+Tailwind,Web,tailwindcss
+Redux,Web,
+Webpack,Web,
+Vite,Web,
+PostgreSQL,Database,postgres
+MySQL,Database,
+MongoDB,Database,mongo
+Redis,Database,
+Elasticsearch,Database,elastic
+Cassandra,Database,
+DynamoDB,Database,
+Oracle,Database,
+SQLite,Database,
+Git,Tools,version control
+GitHub,Tools,
+GitLab,Tools,
+Jira,Tools,
+Confluence,Tools,
+Figma,Tools,
+Docker Compose,Tools,docker-compose
+Postman,Tools,
+Leadership,Soft,
+Communication,Soft,
+Teamwork,Soft,collaboration;team player
+Problem Solving,Soft,problem-solving
+Project Management,Soft,
+Agile,Soft,scrum
+Mentoring,Soft,mentorship
